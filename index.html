@@ -59,6 +59,7 @@
   .modo-info{ display:flex; align-items:center; gap:10px; font-size:14px; color:#38517e; }
   .modo-punto{ width:9px; height:9px; border-radius:50%; background:var(--verde); flex:none; }
   .modo-punto.pendiente{ background:#e0a800; }
+  .modo-punto.error{ background:#d62828; }
   .acciones{ display:flex; gap:10px; flex-wrap:wrap; }
   .btn{
     border:1px solid #cbd9ee; background:#f7faff; color:var(--azul2);
@@ -517,12 +518,26 @@
     }
 
     function marcarPendiente(){
+      puntoEstado.classList.remove("error");
       puntoEstado.classList.add("pendiente");
       textoEstado.textContent = "Guardando…";
     }
+
     function marcarGuardado(){
+      const hora = new Intl.DateTimeFormat("es-CL", {
+        hour:"2-digit",
+        minute:"2-digit",
+        second:"2-digit"
+      }).format(new Date());
+
+      puntoEstado.classList.remove("pendiente", "error");
+      textoEstado.textContent = `Guardado ✓ · ${hora}`;
+    }
+
+    function marcarErrorGuardado(){
       puntoEstado.classList.remove("pendiente");
-      textoEstado.textContent = "Todos los cambios guardados";
+      puntoEstado.classList.add("error");
+      textoEstado.textContent = "Error al guardar · revisa tu conexión";
     }
 
     async function guardarEnStorage(){
@@ -539,8 +554,7 @@
         if(error) throw error;
         marcarGuardado();
       }catch(err){
-        textoEstado.textContent = "No se pudo guardar (revisa tu conexión)";
-        puntoEstado.classList.add("pendiente");
+        marcarErrorGuardado();
         console.error("Error guardando:", err);
       }
     }
