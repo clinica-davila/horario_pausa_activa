@@ -1,0 +1,810 @@
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Programa de Pausas Activas</title>
+<style>
+  :root{
+    --azul:#0b2a74;
+    --azul2:#0d54d8;
+    --verde:#07883c;
+    --borde:#dce6f4;
+    --texto:#102253;
+    --sombra:0 14px 35px rgba(20,50,110,.10);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter,Segoe UI,Arial,sans-serif;
+    background:
+      radial-gradient(circle at top left, rgba(13,84,216,.12), transparent 34%),
+      radial-gradient(circle at bottom right, rgba(8,163,75,.12), transparent 30%),
+      linear-gradient(180deg,#f9fbff 0%,#eef4fb 100%);
+    background-attachment:fixed;
+    color:var(--texto);
+  }
+  .pagina{ width:min(1600px,96%); margin:auto; padding:24px 0 36px; }
+
+  header{
+    display:grid;
+    grid-template-columns:1fr auto;
+    gap:24px;
+    align-items:center;
+    margin-bottom:18px;
+  }
+  .titulo h1{
+    margin:0;
+    font-size:clamp(26px,3vw,46px);
+    line-height:1.05;
+    color:var(--azul);
+    letter-spacing:-1.2px;
+  }
+  .titulo p{ margin:8px 0 0; font-size:clamp(14px,1.3vw,18px); color:#38517e; }
+
+  .estado{
+    background:white; border:1px solid var(--borde); border-radius:16px;
+    padding:12px 18px; box-shadow:var(--sombra); text-align:center; min-width:180px;
+  }
+  .estado small{display:block;color:#607197;margin-bottom:3px;font-size:12px}
+  .estado strong{font-size:20px;color:var(--verde)}
+
+  .barra-modo{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:white; border:1px solid var(--borde); border-radius:16px;
+    padding:14px 18px; margin-bottom:18px; box-shadow:var(--sombra); flex-wrap:wrap;
+  }
+  .modo-info{ display:flex; align-items:center; gap:10px; font-size:14px; color:#38517e; }
+  .modo-punto{ width:9px; height:9px; border-radius:50%; background:var(--verde); flex:none; }
+  .modo-punto.pendiente{ background:#e0a800; }
+  .acciones{ display:flex; gap:10px; flex-wrap:wrap; }
+  .btn{
+    border:1px solid #cbd9ee; background:#f7faff; color:var(--azul2);
+    padding:9px 16px; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer;
+  }
+  .btn.primario{ background:var(--azul2); color:white; border-color:var(--azul2); }
+  .btn.peligro{ background:#fff0f0; color:#c22; border-color:#f3caca; }
+  .btn:active{ transform:scale(.98); }
+
+  .selector-semana{
+    display:grid; grid-template-columns:1fr 1fr; width:min(650px,100%);
+    margin:0 auto 20px; border-radius:15px; overflow:hidden; box-shadow:var(--sombra);
+    background:white; border:1px solid var(--borde);
+  }
+  .semana-btn{
+    border:0; background:white; color:var(--azul2); padding:15px 20px;
+    font-weight:800; font-size:18px; cursor:pointer; transition:.2s ease;
+  }
+  .semana-btn.activa{ background:linear-gradient(135deg,#0b7a35,#08a34b); color:white; }
+
+  .panel{
+    background:white; border:1px solid var(--borde); border-radius:18px;
+    box-shadow:var(--sombra); overflow:hidden;
+  }
+  .barra-superior{
+    display:flex; justify-content:space-between; align-items:center; gap:16px;
+    padding:16px 20px; border-bottom:1px solid var(--borde); flex-wrap:wrap;
+  }
+  .barra-superior h2{ margin:0; font-size:20px; color:var(--azul); }
+  .dias{ display:flex; gap:8px; flex-wrap:wrap; }
+  .dia-btn{
+    border:1px solid #cbd9ee; background:#f7faff; color:var(--azul);
+    padding:9px 15px; border-radius:10px; font-weight:800; cursor:pointer; font-size:13px;
+  }
+  .dia-btn.activo{ background:var(--azul2); color:white; border-color:var(--azul2); }
+
+  .tabla-scroll{ overflow-x:auto }
+  table{ width:100%; min-width:1000px; border-collapse:collapse; table-layout:fixed; }
+  th,td{ border:1px solid #e1e8f3; padding:10px 8px; text-align:center; vertical-align:middle; }
+  th{ color:white; font-size:13px; letter-spacing:.2px; padding:12px 8px; }
+  .hora{ background:#071f58; width:120px; }
+  .a{background:#e0040b} .b{background:#0754d5} .c{background:#552090}
+  .d{background:#ffbf00;color:#1d2d55} .g{background:#ff6d00} .h{background:#0b8a3d} .i{background:#7d7f83}
+
+  td.hora-celda{ color:#17294f; font-size:13px; background:#fbfcff; font-weight:700; white-space:nowrap; }
+
+  .celda-editable{
+    color:#0e2b74; font-size:13px; font-weight:600; background:#fff;
+    min-height:44px; white-space:pre-wrap; word-break:break-word;
+    outline:none; cursor:text; transition:background .15s;
+  }
+  .celda-editable:hover{ background:#f2f7ff; }
+  .celda-editable:focus{ background:#eaf2ff; box-shadow:inset 0 0 0 2px var(--azul2); }
+  .celda-editable:empty::before{
+    content:"+"; color:#c3cee2; font-weight:400; font-size:15px;
+  }
+
+  .reservas{
+    margin-top:22px; background:white; border:1px solid var(--borde);
+    border-radius:18px; box-shadow:var(--sombra); padding:18px 20px;
+    color:#607197; font-size:13px;
+  }
+
+  .vista-escritorio{display:block}
+  .vista-movil{display:none}
+
+  .bloque-horario{
+    background:white; border:1px solid var(--borde); border-radius:16px;
+    padding:14px; box-shadow:0 8px 22px rgba(20,50,110,.08); margin-bottom:12px;
+  }
+  .bloque-horario h3{ margin:0 0 10px; color:var(--azul); font-size:16px; }
+  .grupo-movil{ display:flex; flex-direction:column; gap:4px; padding:10px 0; border-top:1px solid #e7edf6; }
+  .grupo-movil:first-of-type{ border-top:0; padding-top:0; }
+  .grupo-movil span{ color:#607197; font-size:11px; font-weight:800; letter-spacing:.4px; }
+  .grupo-movil .celda-editable{ min-height:34px; padding:6px 8px; border:1px solid #e1e8f3; border-radius:8px; }
+
+  footer{ text-align:center; margin-top:16px; color:#607197; font-size:13px; }
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(120%);
+    background:#102253; color:white; padding:12px 20px; border-radius:12px;
+    font-size:13px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,.25);
+    transition:transform .25s ease; z-index:50;
+  }
+  .toast.mostrar{ transform:translateX(-50%) translateY(0); }
+
+  @media(max-width:900px){
+    header{ grid-template-columns:1fr; text-align:center; }
+    .estado{ justify-self:center; }
+    .barra-superior{ align-items:flex-start; }
+    .selector-semana{ grid-template-columns:1fr; }
+  }
+  @media(max-width:768px){
+    .pagina{ width:94%; padding-top:14px; }
+    .titulo h1{ font-size:26px; letter-spacing:-1px; }
+    .estado{ width:100%; }
+    .barra-modo{ flex-direction:column; align-items:stretch; }
+    .acciones{ justify-content:stretch; }
+    .btn{ flex:1; }
+    .dias{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+    .dia-btn{ width:100%; padding:10px 8px; }
+    .vista-escritorio{display:none}
+    .vista-movil{display:block; padding:16px; }
+  }
+  @media(max-width:420px){
+    .dias{ grid-template-columns:1fr 1fr; }
+  }
+  @media print{
+    body{background:white}
+    .pagina{width:100%;padding:0}
+    .dias,.selector-semana,.barra-modo{display:none}
+    .panel{box-shadow:none}
+  }
+
+  /* ---------- Acceso privado ---------- */
+  .oculto{ display:none !important; }
+
+  .pantalla-login{
+    min-height:100vh;
+    display:grid;
+    place-items:center;
+    padding:24px;
+  }
+
+  .login-card{
+    width:min(430px,100%);
+    background:white;
+    border:1px solid var(--borde);
+    border-radius:22px;
+    padding:30px;
+    box-shadow:var(--sombra);
+  }
+
+  .login-card h1{
+    margin:0;
+    color:var(--azul);
+    font-size:30px;
+    letter-spacing:-.7px;
+  }
+
+  .login-card p{
+    color:#607197;
+    line-height:1.5;
+    margin:10px 0 24px;
+  }
+
+  .campo-login{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    margin-bottom:15px;
+  }
+
+  .campo-login label{
+    color:var(--texto);
+    font-size:13px;
+    font-weight:800;
+  }
+
+  .campo-login input{
+    width:100%;
+    border:1px solid #cbd9ee;
+    border-radius:11px;
+    padding:12px 13px;
+    font:inherit;
+    color:var(--texto);
+    outline:none;
+  }
+
+  .campo-login input:focus{
+    border-color:var(--azul2);
+    box-shadow:0 0 0 3px rgba(13,84,216,.12);
+  }
+
+  .btn-login{
+    width:100%;
+    border:0;
+    border-radius:11px;
+    padding:12px 16px;
+    background:var(--azul2);
+    color:white;
+    font-weight:800;
+    font-size:15px;
+    cursor:pointer;
+  }
+
+  .btn-login:disabled{
+    opacity:.65;
+    cursor:wait;
+  }
+
+  .error-login{
+    min-height:20px;
+    margin:12px 0 0;
+    color:#c22;
+    font-size:13px;
+    font-weight:600;
+  }
+
+  .usuario-activo{
+    color:#607197;
+    font-size:12px;
+    align-self:center;
+    max-width:240px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  .cargando-app{
+    min-height:100vh;
+    display:grid;
+    place-items:center;
+    color:var(--azul);
+    font-weight:800;
+  }
+
+</style>
+</head>
+<body>
+
+  <div class="cargando-app" id="pantallaCarga">Cargando…</div>
+
+  <section class="pantalla-login oculto" id="pantallaLogin">
+    <form class="login-card" id="formLogin">
+      <h1>Acceso privado</h1>
+      <p>Inicia sesión para ver y editar el horario de pausas activas.</p>
+
+      <div class="campo-login">
+        <label for="emailLogin">Correo electrónico</label>
+        <input id="emailLogin" type="email" autocomplete="username" required />
+      </div>
+
+      <div class="campo-login">
+        <label for="passwordLogin">Contraseña</label>
+        <input id="passwordLogin" type="password" autocomplete="current-password" required />
+      </div>
+
+      <button class="btn-login" id="btnLogin" type="submit">Ingresar</button>
+      <p class="error-login" id="errorLogin" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <main class="pagina oculto" id="aplicacion">
+    <header>
+      <div class="titulo">
+        <h1>PROGRAMA DE PAUSAS ACTIVAS</h1>
+        <p>Organización de pausas activas por día y edificio · editable</p>
+      </div>
+      <div class="estado">
+        <small>Semana actual</small>
+        <strong id="estadoSemana">SEMANA 1</strong>
+      </div>
+    </header>
+
+    <div class="barra-modo">
+      <div class="modo-info">
+        <span class="modo-punto" id="puntoEstado"></span>
+        <span id="textoEstado">Todos los cambios guardados</span>
+      </div>
+      <div class="acciones">
+        <span class="usuario-activo" id="usuarioActivo"></span>
+        <button class="btn" id="btnExportar">Exportar copia (JSON)</button>
+        <button class="btn peligro" id="btnRestablecer">Restablecer horario original</button>
+        <button class="btn" id="btnCerrarSesion">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <section class="selector-semana">
+      <button class="semana-btn activa" data-semana="1">SEMANA 1</button>
+      <button class="semana-btn" data-semana="2">SEMANA 2</button>
+    </section>
+
+    <section class="panel">
+      <div class="barra-superior">
+        <h2 id="tituloTabla">Semana 1</h2>
+        <div class="dias" id="dias"></div>
+      </div>
+
+      <div class="tabla-scroll vista-escritorio">
+        <table>
+          <thead>
+            <tr>
+              <th class="hora">HORA</th>
+              <th class="a">EDIFICIO A</th>
+              <th class="b">EDIFICIO B</th>
+              <th class="c">EDIFICIO C</th>
+              <th class="d">EDIFICIO D</th>
+              <th class="g">EDIFICIO G</th>
+              <th class="h">EDIFICIO H</th>
+              <th class="i">EDIFICIO I</th>
+            </tr>
+          </thead>
+          <tbody id="cuerpoTabla"></tbody>
+        </table>
+      </div>
+
+      <div class="vista-movil" id="horarioMovil"></div>
+    </section>
+
+    <section class="reservas">
+      Toca cualquier celda para escribir o cambiar el grupo. Puedes escribir varios grupos en una misma celda
+      presionando Enter entre cada uno. Los cambios se guardan automáticamente en tu cuenta privada y estarán disponibles
+      cuando ingreses desde otro computador o teléfono.
+    </section>
+
+    <footer>Programa de Pausas Activas · Vive Bienestar</footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+
+    // ---------- Conexión con Supabase ----------
+    const SUPABASE_URL = "https://gfeqnqaaruadocgddhyl.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_IBQ6XkpiSMPzTE6GXzT2KA_crp15-H4";
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY,
+      {
+        auth:{
+          persistSession:true,
+          autoRefreshToken:true,
+          detectSessionInUrl:true
+        }
+      }
+    );
+
+    let registroHorarioId = null;
+    let appInicializada = false;
+
+    // ---------- Datos originales (desde los Excel de Semana 1 y Semana 2) ----------
+    const edificios = ["A","B","C","D","G","H","I"];
+    const horasBase = ["09:00 - 10:00","10:00 - 11:00","11:00 - 12:00","12:00 - 12:30","14:00 - 15:00","15:00 - 16:00","16:00 - 16:30"];
+    const diasBase = ["Lunes","Martes","Miércoles","Jueves","Viernes"];
+
+    function filaVacia(hora){
+      const f = { hora };
+      edificios.forEach(e => f[e] = "");
+      return f;
+    }
+
+    function construirSemana(datos){
+      const semana = {};
+      diasBase.forEach(dia => {
+        semana[dia] = horasBase.map(h => {
+          const base = filaVacia(h);
+          const override = (datos[dia] && datos[dia][h]) || {};
+          Object.keys(override).forEach(ed => base[ed] = override[ed]);
+          return base;
+        });
+      });
+      return semana;
+    }
+
+    const datosOriginales = {
+      1: construirSemana({
+        Lunes: {
+          "09:00 - 10:00": { H:"Vacunatorio" },
+          "11:00 - 12:00": { H:"Control Financiero\nMarketing\nDirección Médica" },
+          "12:00 - 12:30": { H:"Estación de Enfermería" },
+          "14:00 - 15:00": { A:"Laboratorio Cardiología", C:"Logística" }
+        },
+        Martes: {
+          "10:00 - 11:00": { C:"Servicio al Cliente" },
+          "11:00 - 12:00": { A:"Laboratorio Cardiología" },
+          "15:00 - 16:00": { C:"Cobranza Judicial", D:"Cuidados Paliativos" },
+          "16:00 - 16:30": { G:"UPC Pediátrica" }
+        },
+        "Miércoles": {
+          "11:00 - 12:00": { D:"Contact Center" },
+          "12:00 - 12:30": { D:"Anatomía Patológica" },
+          "16:00 - 16:30": { G:"UPC Pediátrica" }
+        },
+        Jueves: {
+          "09:00 - 10:00": { C:"Abastecimiento" },
+          "10:00 - 11:00": { B:"Infraestructura", G:"Bodega Pabellón Maternidad" },
+          "15:00 - 16:00": { A:"Laboratorio Respiratorio", C:"Central de Cajas" },
+          "16:00 - 16:30": { H:"Centro de Infusión" }
+        },
+        Viernes: {
+          "11:00 - 12:00": { D:"Pabellón Central", G:"Neonatología" },
+          "12:00 - 12:30": { B:"Equipos Médicos", I:"Gerencia de Personas" },
+          "15:00 - 16:00": { C:"Cierre de Cuentas", G:"UPC Pediátrica" },
+          "16:00 - 16:30": { A:"Urología" }
+        }
+      }),
+      2: construirSemana({
+        Lunes: {
+          "09:00 - 10:00": { C:"Deuda Pública" },
+          "10:00 - 11:00": { C:"GES CAEC" },
+          "12:00 - 12:30": { B:"Infraestructura" },
+          "14:00 - 15:00": { I:"Centro del Cáncer Ambulatorio" }
+        },
+        Martes: {
+          "10:00 - 11:00": { A:"Unidad de Registros Clínicos" },
+          "15:00 - 16:00": { C:"Experiencia Paciente", D:"Cuidados Paliativos" },
+          "16:00 - 16:30": { G:"Pediatría" }
+        },
+        "Miércoles": {
+          "09:00 - 10:00": { C:"Facturación" },
+          "10:00 - 11:00": { B:"Servicio al Cliente", H:"Bodega Central" },
+          "11:00 - 12:00": { H:"Estación de Enfermería" },
+          "14:00 - 15:00": { A:"Laboratorio Cardiología" },
+          "15:00 - 16:00": { A:"Laboratorio Gastroenterología" }
+        },
+        Jueves: {
+          "09:00 - 10:00": { C:"Ley de Urgencia", H:"Service Line" },
+          "10:00 - 11:00": { H:"Investigación y Docencia" },
+          "11:00 - 12:00": { D:"Consignaciones", H:"IAAS" },
+          "12:00 - 12:30": { G:"Ropería" },
+          "14:00 - 15:00": { I:"Centro del Cáncer Ambulatorio" },
+          "15:00 - 16:00": { C:"Biblioteca", H:"Tesorería" },
+          "16:00 - 16:30": { D:"Hemodinamia", G:"Pediatría" }
+        },
+        Viernes: {
+          "09:00 - 10:00": { G:"Pabellón Maternidad" },
+          "11:00 - 12:00": { C:"Cierre de Cuentas", H:"Estación de Enfermería" },
+          "12:00 - 12:30": { D:"Bodega Pabellón Central" },
+          "14:00 - 15:00": { A:"Laboratorio Cardiología" },
+          "15:00 - 16:00": { H:"Comercial" }
+        }
+      })
+    };
+
+    // ---------- Estado ----------
+    let horarios = JSON.parse(JSON.stringify(datosOriginales));
+    let semanaActual = "1";
+    let diaActual = "Lunes";
+    let guardarPendiente = null;
+
+    const botonesSemana = document.querySelectorAll(".semana-btn");
+    const diasContenedor = document.getElementById("dias");
+    const cuerpoTabla = document.getElementById("cuerpoTabla");
+    const tituloTabla = document.getElementById("tituloTabla");
+    const estadoSemana = document.getElementById("estadoSemana");
+    const horarioMovil = document.getElementById("horarioMovil");
+    const toast = document.getElementById("toast");
+    const puntoEstado = document.getElementById("puntoEstado");
+    const textoEstado = document.getElementById("textoEstado");
+    const pantallaCarga = document.getElementById("pantallaCarga");
+    const pantallaLogin = document.getElementById("pantallaLogin");
+    const aplicacion = document.getElementById("aplicacion");
+    const formLogin = document.getElementById("formLogin");
+    const emailLogin = document.getElementById("emailLogin");
+    const passwordLogin = document.getElementById("passwordLogin");
+    const btnLogin = document.getElementById("btnLogin");
+    const errorLogin = document.getElementById("errorLogin");
+    const usuarioActivo = document.getElementById("usuarioActivo");
+
+    function mostrarToast(msg){
+      toast.textContent = msg;
+      toast.classList.add("mostrar");
+      setTimeout(() => toast.classList.remove("mostrar"), 2200);
+    }
+
+    function marcarPendiente(){
+      puntoEstado.classList.add("pendiente");
+      textoEstado.textContent = "Guardando…";
+    }
+    function marcarGuardado(){
+      puntoEstado.classList.remove("pendiente");
+      textoEstado.textContent = "Todos los cambios guardados";
+    }
+
+    async function guardarEnStorage(){
+      try{
+        if(!registroHorarioId){
+          throw new Error("No se encontró el registro del horario.");
+        }
+
+        const { error } = await db
+          .from("horarios")
+          .update({ datos: horarios })
+          .eq("id", registroHorarioId);
+
+        if(error) throw error;
+        marcarGuardado();
+      }catch(err){
+        textoEstado.textContent = "No se pudo guardar (revisa tu conexión)";
+        puntoEstado.classList.add("pendiente");
+        console.error("Error guardando:", err);
+      }
+    }
+
+    function programarGuardado(){
+      marcarPendiente();
+      if(guardarPendiente) clearTimeout(guardarPendiente);
+      guardarPendiente = setTimeout(guardarEnStorage, 700);
+    }
+
+    async function cargarDesdeStorage(){
+      try{
+        textoEstado.textContent = "Cargando horario…";
+
+        const { data, error } = await db
+          .from("horarios")
+          .select("id, datos")
+          .order("id", { ascending:true })
+          .limit(1)
+          .maybeSingle();
+
+        if(error) throw error;
+
+        if(data){
+          registroHorarioId = data.id;
+          if(data.datos) horarios = data.datos;
+        }else{
+          const { data:nuevo, error:errorInsertar } = await db
+            .from("horarios")
+            .insert({ datos: horarios })
+            .select("id")
+            .single();
+
+          if(errorInsertar) throw errorInsertar;
+          registroHorarioId = nuevo.id;
+        }
+
+        marcarGuardado();
+        renderTodo();
+      }catch(err){
+        textoEstado.textContent = "No se pudo cargar el horario";
+        console.error("Error cargando:", err);
+        mostrarToast("Error al conectar con la base de datos");
+        renderTodo();
+      }
+    }
+
+    function mostrarLogin(){
+      pantallaCarga.classList.add("oculto");
+      aplicacion.classList.add("oculto");
+      pantallaLogin.classList.remove("oculto");
+      usuarioActivo.textContent = "";
+      appInicializada = false;
+      registroHorarioId = null;
+    }
+
+    async function mostrarAplicacion(user){
+      pantallaCarga.classList.add("oculto");
+      pantallaLogin.classList.add("oculto");
+      aplicacion.classList.remove("oculto");
+      usuarioActivo.textContent = user?.email || "Sesión iniciada";
+
+      if(!appInicializada){
+        appInicializada = true;
+        await cargarDesdeStorage();
+      }
+    }
+
+    function mensajeLogin(error){
+      const mensaje = (error?.message || "").toLowerCase();
+      if(mensaje.includes("invalid login credentials")){
+        return "El correo o la contraseña no son correctos.";
+      }
+      if(mensaje.includes("email not confirmed")){
+        return "Debes confirmar tu correo antes de ingresar.";
+      }
+      return error?.message || "No se pudo iniciar sesión.";
+    }
+
+    formLogin.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorLogin.textContent = "";
+      btnLogin.disabled = true;
+      btnLogin.textContent = "Ingresando…";
+
+      const { error } = await db.auth.signInWithPassword({
+        email: emailLogin.value.trim(),
+        password: passwordLogin.value
+      });
+
+      if(error){
+        errorLogin.textContent = mensajeLogin(error);
+        btnLogin.disabled = false;
+        btnLogin.textContent = "Ingresar";
+      }else{
+        passwordLogin.value = "";
+        btnLogin.disabled = false;
+        btnLogin.textContent = "Ingresar";
+      }
+    });
+
+    // ---------- Render ----------
+    function renderDias(){
+      diasContenedor.innerHTML = "";
+      diasBase.forEach(dia => {
+        const btn = document.createElement("button");
+        btn.className = "dia-btn" + (dia === diaActual ? " activo" : "");
+        btn.textContent = dia.toUpperCase();
+        btn.addEventListener("click", () => {
+          diaActual = dia;
+          renderDias();
+          renderTabla();
+          renderMovil();
+        });
+        diasContenedor.appendChild(btn);
+      });
+    }
+
+    function crearCeldaEditable(dia, indiceFila, edificio, valorInicial){
+      const div = document.createElement("div");
+      div.className = "celda-editable";
+      div.contentEditable = "true";
+      div.spellcheck = false;
+      div.textContent = valorInicial || "";
+
+      div.addEventListener("input", () => {
+        horarios[semanaActual][dia][indiceFila][edificio] = div.textContent;
+        programarGuardado();
+      });
+
+      div.addEventListener("keydown", (e) => {
+        if(e.key === "Enter"){
+          e.preventDefault();
+          document.execCommand("insertLineBreak");
+        }
+        if(e.key === "Escape") div.blur();
+      });
+
+      div.addEventListener("blur", () => {
+        // limpia saltos de línea sobrantes al final
+        div.textContent = div.textContent.replace(/\n+$/,"");
+        horarios[semanaActual][dia][indiceFila][edificio] = div.textContent;
+      });
+
+      return div;
+    }
+
+    function renderTabla(){
+      cuerpoTabla.innerHTML = "";
+      const filas = horarios[semanaActual][diaActual];
+
+      filas.forEach((fila, indiceFila) => {
+        const tr = document.createElement("tr");
+
+        const tdHora = document.createElement("td");
+        tdHora.className = "hora-celda";
+        tdHora.textContent = fila.hora;
+        tr.appendChild(tdHora);
+
+        edificios.forEach(ed => {
+          const td = document.createElement("td");
+          td.appendChild(crearCeldaEditable(diaActual, indiceFila, ed, fila[ed]));
+          tr.appendChild(td);
+        });
+
+        cuerpoTabla.appendChild(tr);
+      });
+
+      tituloTabla.textContent = `Semana ${semanaActual} · ${diaActual}`;
+      estadoSemana.textContent = `SEMANA ${semanaActual}`;
+    }
+
+    function renderMovil(){
+      horarioMovil.innerHTML = "";
+      const filas = horarios[semanaActual][diaActual];
+
+      filas.forEach((fila, indiceFila) => {
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "bloque-horario";
+
+        const h3 = document.createElement("h3");
+        h3.textContent = fila.hora;
+        tarjeta.appendChild(h3);
+
+        edificios.forEach(ed => {
+          const grupo = document.createElement("div");
+          grupo.className = "grupo-movil";
+
+          const etiqueta = document.createElement("span");
+          etiqueta.textContent = `EDIFICIO ${ed}`;
+          grupo.appendChild(etiqueta);
+          grupo.appendChild(crearCeldaEditable(diaActual, indiceFila, ed, fila[ed]));
+
+          tarjeta.appendChild(grupo);
+        });
+
+        horarioMovil.appendChild(tarjeta);
+      });
+    }
+
+    function renderTodo(){
+      renderDias();
+      renderTabla();
+      renderMovil();
+    }
+
+    // ---------- Eventos ----------
+    botonesSemana.forEach(btn => {
+      btn.addEventListener("click", () => {
+        semanaActual = btn.dataset.semana;
+        botonesSemana.forEach(b => b.classList.toggle("activa", b === btn));
+        diaActual = "Lunes";
+        renderTodo();
+      });
+    });
+
+    document.getElementById("btnExportar").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(horarios, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "horario-pausas-activas.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast("Copia exportada");
+    });
+
+    document.getElementById("btnRestablecer").addEventListener("click", () => {
+      if(confirm("¿Restablecer el horario a la versión original? Se perderán los cambios que hayas hecho.")){
+        horarios = JSON.parse(JSON.stringify(datosOriginales));
+        renderTodo();
+        guardarEnStorage();
+        mostrarToast("Horario restablecido");
+      }
+    });
+
+    document.getElementById("btnCerrarSesion").addEventListener("click", async () => {
+      if(guardarPendiente){
+        clearTimeout(guardarPendiente);
+        guardarPendiente = null;
+        await guardarEnStorage();
+      }
+      await db.auth.signOut();
+    });
+
+    async function iniciar(){
+      const { data:{ session } } = await db.auth.getSession();
+
+      if(session?.user){
+        await mostrarAplicacion(session.user);
+      }else{
+        mostrarLogin();
+      }
+
+      db.auth.onAuthStateChange((_evento, sessionActual) => {
+        if(sessionActual?.user){
+          mostrarAplicacion(sessionActual.user);
+        }else{
+          mostrarLogin();
+        }
+      });
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>
