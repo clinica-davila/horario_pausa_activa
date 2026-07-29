@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -532,7 +530,7 @@
         }
 
         const { error } = await db
-          .from("horarios")
+          .from("horarios_prueba")
           .update({ datos: horarios })
           .eq("id", registroHorarioId);
 
@@ -556,7 +554,7 @@
         textoEstado.textContent = "Cargando horario…";
 
         const { data, error } = await db
-          .from("horarios")
+          .from("horarios_prueba")
           .select("id, datos")
           .order("id", { ascending:true })
           .limit(1)
@@ -569,7 +567,7 @@
           if(data.datos) horarios = data.datos;
         }else{
           const { data:nuevo, error:errorInsertar } = await db
-            .from("horarios")
+            .from("horarios_prueba")
             .insert({ datos: horarios })
             .select("id")
             .single();
